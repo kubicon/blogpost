@@ -5,6 +5,71 @@ pubDate: '2026-10-08'
 abstract: "Kaggle is hosting another round of Pokemon TCG AI competition. In this project, I am trying to leverage my knowledge from game theory and reinforcement learning to train an agent that will learn from self-play to get the best placement I can at the compettiion. The final goal is to have an agent that will both build the deck and then play according to it. TCGs are huge games, much larger than most of the game we have superhuman performance in, like Go, Poker or Stratego."
 ---
 
+### December 7, 2026
+Based on yesterdays matchup results I tried new submission, and it got totally devasteted at around 800 ELO, where Hydrapple deck is often. After 2 hours I decided to drop the ball and resubmit the same checkpoint, and actually it managed to climb higher. For a second I was afraid that the new submission sucks, but it seems it plays well. It was just unlucky. Based on this submission we will see how much can we match the top players. The previous subs were stagnating at rank 5, and could not move beyond that, so I hope that these new changes will push us higher, but let's see.
+
+### December 6, 2026
+I read online about Claude sabotaging AI research, so I thought I would rather have different model review the codebsae to catch these potential mistakes. I started using Gemini after their new models dropped, and I am quite impreseed with them to be honest. Neon managed to found a bug, probably not intentional, but bad nevertheless. Each job started with the same random seed. So the data were skewed quite a lot based on this random seed. So I fxed it, and hopefully the training will recover from this.
+
+Besides that I am now alternating between the search imitation and the top player imitation and the full training, and it seems it is going well, the net is improving. I will run each deck against each other in matchup to see whether we find some new decks that will be performing well. Ther eare already 84 decks in the training, so it seems just these matchups will take rouglhy 20 hours. I need to somehow control it, like not using some decks in these evaluations.
+
+### December 4, 2026
+The search imitation is much more impressive than the top player imitation, because unlike the top-player imitation, this does not break performance against the fixed checkpoint, but it truly flattens the strategy. I tried only 2.5k iterations, so with magnet 3e-4, these changes will not stick that much, but I am already sure I will run another one, because after few round the search imitation ended, the performance again grew up by roughly 1% against fixed checkpoint, which is better than the previous 50k iterations
+
+### December 3, 2026
+I was not able to close the gap. I decided to try a different thing. With so much training the strategy becomes less and less flat, and some actions the other top players play, I give less than 0.1%. So sampling this action is basically impossible, even after long imitation, te probability may rise up to only 1%, which is honestly not much. 
+
+I decided to try this thing to flatten the policy. Try each action in the decision and check whether the q-valued improved or not, and if it did we should play this action more. I would go around this by: Generate these one-step look-ahead values offline from the latest checkpoint and then use this to do something like an MMD update, with those Q-values we would find. This would flatten the policy, but only in those decisions that are truly the good ones. Generating this data takes quite  alot of time so I will have results tommorow, but I like this idea of using search, without actually using search, because the training search would slow down training too much. Also generating the Q-values can be done on CPU, so I can parallelize well.
+
+### December 2, 2026
+The gains are again seem to be stagnating. Also the top player is winning 80% of a matchup that we are losing 80%. So his deck clearly plays better there. But I am not sure what is the problem, I am imitating him, I am learning that matchup, yet we do not seem to be improving beyond that. I will try to imitate only in this matchup and amp up the ratio of this matchup in training to see whether I can close the gap.
+
+### December 1, 2026
+I added pre-filtering to imitation. I was already talking that splitting the loss between the uncapped decision, just effectively decreases learning rate, so I decided to prefilter and use only those data that I do not play with more than 50% probability. Then instead of using hte 50% cap in the training, I will only trian on the actions I do not play as top-1.
+
+I ran the training, and I think this was a failure, the performance significantly dropped (more than after usual imitation). So I will probably go back to the old-way of imitating. Becuase I pruned the data, for some actions it happened that the top action was lowered such that it was not even in top-3, because there was nothing pushing it back up.
+
+### November 30, 2026
+It has been quite a long time since any submission, I think v4 is ready for it, so I started the gameplay of each deck against each other. I ahve 29 decks in the training set, which is 1711 unique matchups. This takes qiute a long time, I should think how to decrease it for future, because this is not bearable to scale up.
+
+Unsurprisingly, the decks that are at the top of the ladder are also the decks, that performed bestin these matchups. Is it because they are strongest or because we imitated a lot of them? Hard to say, but I will try new submission to see how it goes. I also decreased when I prune the second action in the distribution. Before I pruned it if it had 8-times smaller probability than the first one, now I went to 5-time smaller.
+
+### November 28. 2026
+Increasing the learning rate was the good call, as almost immedietly the network started improving again, I will keep it there for now, maybe later I will decay it lower, but now it seems reasonable. I think that for this specific game, the low learning rate is not really beneficial (contrary to what some docs from previous round suggest). Low learning rate is good if you want to find small differences between probabilities, but here, most of the time, only few actions are good, and their distribution is not really that important. I think that the only reason for mixing here, is that you do not know the opponent's deck. If you would know it's deck (not necessarily cards in hand), then you almost don't need the mixing. But verifying htat is impossible, so 
+
+### November 27, 2026
+I just checked the data storage I am using, and it seemsthat roughly 1Tb are ust old checkpoints and another 1Tb are just the data for imitation, so I cleared those slightly to half both of them, but I should be keeping an eye on this.
+
+The gains are stagnating. For the last 2 days, there was no reasonable improvement in the strategy. I am thinking that maybe the 5e-5 learning rate is just too small to do reasonable changes, so I want to try stint with it increased to 2e-4, to see how it goes. 
+
+
+### November 25, 2026
+I am surprised that there are still new decks that are able to reach top, but that is a good thing I guess, because it means there is a lot of potential. The new top player now knshnb is very strong, it alternates between few submissions and consistently he gots top 3, which differs from other top players which have old submissions there.
+
+
+### November 23, 2026
+137k iterations in and the v4 model is now on-par with v3. The magnet loss term is becoming quite small so I am decreasing the learning rate ther eto 3e-4. But besides that I did not do much, it is still alternating between the two phases.
+
+### November 22, 2026
+Preparing the imitation data is becoming very long. 1 hour to downlaod replays, 1 hour to build them, 30 minutes to filter them. So if I decide now to do imitation, it takes almost 3 hours before I am able to use it. I decided to do some changes. The replays are downloaded periodically now every day at 3am, so I avoid that one hour. I sped up the build and filter so together they take 20 minutes. This is QoL change, but I am glad for it.
+
+### November 20, 2026
+I am experimenting with the imitation, because the problem could be that the learning rate for imitation is just too low. I use 0.1 as a coefficient, but the problem may be that I cap actions which I already play with above 50% probability. This happens with roughly 80% of the actions, and I normlize across whole batch (even the samples that we didn ot train on). So for the uncapped examples, the learning rate is roughly divided by 5. So I tried t push it up to 0.33, to avoid this problem. It seems that it goes closer to the imitation data, which is good, but the validation set sticks to the same negative log likelihood, so it seems more like a overfitting than actual learning of their moves. But I will stick with these higher coefficients for now.
+
+### November 18, 2026
+The teacher v3 trainign has ended, the performance of the v4 is roughly ~0.44 win-rate, so it is still worse, but that is to be expected, and it should get better. Since the strategy is not spiky as in later iterations I am alternating between stints where I mirror the top submission for each deck, with our training. I am surprised that even if I push the imitation quite up, it only matches the top action ~70% of the time. Is it because I am having less verbose observations so  I cannot learn those things? I do now know, and I am not sure how to find out, but I will keep continuing this alternating training, and hopefully it will stick eventually. Maybe the problem is that in my training set, their actions do not seem that good, but actually they are (it could be because I use them against different opponents or that I play worse at some other parts)
+
+### November 16, 2026
+The training is running, I am now able to do only roughly 15k iterations per day, so the whole training is a bit slow. We are still in the imitation phase, and the strategy seems to be caught up, the critic is still catching up. It is hard to say whether the critic actually helped.
+
+### November 14, 2026
+So I started the v4 with the categorical critic. I also decided to do one thing I was afraid of, and that is merging two actions together if they are effectively the same thing. For example if I hold two same cards, instead of having 2 actions, it is just one action. So I started the run and it is going with the first 40k iterations imitating the v3, so let's see how will it go. V3 reached v2 after ~150k iterations, so hopefully v4 will be able to be faster.
+
+### November 13, 2026
+I think that maybe I should explore new decks, because having a good deck, gives much more points than playing well bad deck. I found few decks that should serve as counter to top decks and added them the the training, so let's soo whether they will learn something useful.
+
+I am also thinking that myabe I should try v4. I feel like the strategy does generalize well across opponents, but it does not seem it would do much against specific opponents. At the ladder, I am losing heavily some matchups that the best decks win quite often. However, I do not play differently against those decks than to some other, while the other top players do. I just got v3 to be on-par with v2, so I am not sure whether I want to do architectural changes, but I am thinking about categorical critic, which does not predict a V-value, but it uses bins or V-values and then it trains categorical distribution over those. It is still one value, but because of this it is slightly less noisy, and some works say that it leads to better generalization.
+
 ### November 12, 2026
 I was not a believer, but the v3 is now as strong as v2 even with Dragapult, so we finally reached the point, where v3 is the better for submission. The 14k more iterations for the Dragapult paid off. Surprsingly, even other decks improved their performance which surprised me.
 
